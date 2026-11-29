@@ -6,6 +6,7 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { RealIpThrottlerGuard } from './common/guards/real-ip-throttler.guard.js';
 import { validateEnv } from './config/env.validation.js';
+import { AdminModule } from './modules/admin/admin.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CatalogueModule } from './modules/catalogue/catalogue.module.js';
 import { CitationsModule } from './modules/citations/citations.module.js';
@@ -36,6 +37,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     SearchModule,
     FilesModule,
     CitationsModule,
+    AdminModule,
   ],
   controllers: [AppController],
   providers: [

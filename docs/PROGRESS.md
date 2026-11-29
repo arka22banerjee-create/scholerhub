@@ -58,6 +58,16 @@
   - `npm -w apps/api run test` (7/7, including citation escaping & snapshot tests), `npm -w apps/web run test` (3/3)
   - `npm -w apps/api run test:e2e` (14/14, including full role/ownership PDF matrix, byte-range 206 streaming, altered/expired token 401s, single/bulk citations & >20 rejection)
 
+### M6: Admin (F11)
+- Status: **Done**
+- Implemented `AdminModule` (`GET /admin/stats`, `GET/POST/PATCH /admin/users`, `/admin/venues`, `/admin/subjects`), protected by `JwtAuthGuard` + `RolesGuard` (`@Roles(Role.ADMIN)`), preventing removal/disabling of the last active admin (`409 LAST_ADMIN_PROTECTED`), revoking refresh tokens on disable/delete, and recording changes in `AuditLog`
+- Implemented `/admin` dashboard (`ProtectedRoute roles={['ADMIN']}`) with Overview, Users & Roles, Venues, and Subjects management tabs
+- Verified:
+  - `npm run lint`, `npm run typecheck`, `npm run build` (passed)
+  - `npm -w apps/api run test` (7/7), `npm -w apps/web run test` (3/3)
+  - `npm -w apps/api run test:e2e` (17/17, including 401/403 checks on every admin route, last-admin protection, `AuditLog` persistence, and public venue/subject reflection)
+
+
 
 
 
