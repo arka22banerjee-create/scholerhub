@@ -4,10 +4,9 @@ import { ArticleCard } from '@/components/article-card';
 import { fetchPublicApi } from '@/lib/server-api';
 import type { HomeResponse } from '@/lib/types';
 
-function HomeSkeleton() {
+function HomeSectionsSkeleton() {
   return (
-    <div className="mx-auto max-w-6xl space-y-10 px-4 py-10" aria-busy="true">
-      <div className="h-32 animate-pulse rounded-2xl bg-slate-200" />
+    <div className="space-y-10" aria-busy="true">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {[1, 2, 3].map((n) => (
           <div key={n} className="h-36 animate-pulse rounded-xl bg-slate-200" />
@@ -17,53 +16,22 @@ function HomeSkeleton() {
   );
 }
 
-async function HomeContent() {
+async function HomeDynamicSections() {
   const data = await fetchPublicApi<HomeResponse>('/home');
 
   if (!data) {
     return (
-      <div className="mx-auto max-w-6xl px-4 py-10">
-        <div
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-900"
-        >
-          Unable to load the ScholarHub catalogue right now. Please try again shortly.
-        </div>
+      <div
+        role="alert"
+        className="rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-900"
+      >
+        Unable to load the ScholarHub catalogue right now. Please try again shortly.
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-12 px-4 py-8 sm:py-10">
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-10">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-          Discover peer-reviewed research across journals and conferences
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm text-slate-600 sm:text-base">
-          Search 500+ papers by title, keywords, authors, or abstract, filter by venue and access,
-          and export citations.
-        </p>
-
-        <form action="/search" method="GET" role="search" className="mt-6 flex flex-col gap-3 sm:flex-row">
-          <label htmlFor="home-search-q" className="sr-only">
-            Search articles
-          </label>
-          <input
-            id="home-search-q"
-            name="q"
-            type="search"
-            placeholder="Search titles, authors, keywords, or topics..."
-            className="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400"
-          />
-          <button
-            type="submit"
-            className="shrink-0 rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-slate-800"
-          >
-            Search papers
-          </button>
-        </form>
-      </section>
-
+    <>
       <section aria-labelledby="subjects-heading">
         <div className="flex items-center justify-between gap-4">
           <h2 id="subjects-heading" className="text-xl font-bold text-slate-900">
@@ -156,14 +124,45 @@ async function HomeContent() {
           </div>
         )}
       </section>
-    </div>
+    </>
   );
 }
 
 export default function HomePage() {
   return (
-    <Suspense fallback={<HomeSkeleton />}>
-      <HomeContent />
-    </Suspense>
+    <div className="mx-auto max-w-6xl space-y-12 px-4 py-8 sm:py-10">
+      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-10">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+          Discover peer-reviewed research across journals and conferences
+        </h1>
+        <p className="mt-2 max-w-2xl text-sm text-slate-600 sm:text-base">
+          Search 500+ papers by title, keywords, authors, or abstract, filter by venue and access,
+          and export citations.
+        </p>
+
+        <form action="/search" method="GET" role="search" className="mt-6 flex flex-col gap-3 sm:flex-row">
+          <label htmlFor="home-search-q" className="sr-only">
+            Search articles
+          </label>
+          <input
+            id="home-search-q"
+            name="q"
+            type="search"
+            placeholder="Search titles, authors, keywords, or topics..."
+            className="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400"
+          />
+          <button
+            type="submit"
+            className="shrink-0 rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-slate-800"
+          >
+            Search papers
+          </button>
+        </form>
+      </section>
+
+      <Suspense fallback={<HomeSectionsSkeleton />}>
+        <HomeDynamicSections />
+      </Suspense>
+    </div>
   );
 }

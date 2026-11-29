@@ -67,6 +67,12 @@
   - `npm -w apps/api run test` (7/7), `npm -w apps/web run test` (3/3)
   - `npm -w apps/api run test:e2e` (17/17, including 401/403 checks on every admin route, last-admin protection, `AuditLog` persistence, and public venue/subject reflection)
 
+### Phase 1 Exit
+- Status: **Done**
+- Added `README.md` with clean-clone setup steps and demo accounts
+- Added `playwright.config.ts` and `e2e/phase1.spec.ts` covering guest search/filter/PDF/citation (360px mobile + keyboard + `react-pdf` production build) and register/login/logout/admin-venue journeys
+
+
 
 
 
