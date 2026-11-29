@@ -11,7 +11,7 @@ export const envSchema = z.object({
   SMTP_HOST: z.string().min(1, 'SMTP_HOST is required'),
   SMTP_PORT: z.coerce.number().int().positive(),
   SEED_PASSWORD: z.string().min(1).optional(),
-  REDIS_URL: z.string().optional(),
+  REDIS_URL: z.string().min(1, 'REDIS_URL is required'),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;

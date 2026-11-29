@@ -58,6 +58,7 @@ function makeMockPrisma(overrides: {
       findUnique: vi.fn().mockResolvedValue({
         id: 'sub-1',
         submitterId,
+        submitter: { id: submitterId, email: 'author@scholarhub.test', name: 'Author' },
         status: overrides.status,
         title: overrides.incomplete ? '' : 'Valid Paper Title',
         abstract: overrides.incomplete ? '' : 'Valid abstract text',
@@ -71,6 +72,9 @@ function makeMockPrisma(overrides: {
     },
     submissionVersion: {
       update: vi.fn().mockResolvedValue({}),
+    },
+    notification: {
+      create: vi.fn().mockResolvedValue({}),
     },
     auditLog: {
       findFirst: vi.fn().mockImplementation(({ where }: { where: { action: string } }) => {
@@ -86,7 +90,7 @@ function makeMockPrisma(overrides: {
         }
         return Promise.resolve(null);
       }),
-      create: vi.fn().mockResolvedValue({}),
+      create: vi.fn().mockResolvedValue({ id: 'audit-1' }),
     },
   };
 

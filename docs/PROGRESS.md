@@ -104,6 +104,18 @@
   - `npm -w apps/api run test` (10/10), `npm -w apps/web run test` (3/3), `npm -w apps/api run test:e2e` (20/20, including `publishing.e2e-spec.ts`)
   - `npm run test:e2e` (3/3 Playwright journeys, including `e2e/publishing.spec.ts` full revision-round publishing journey -> guest search)
 
+### M4: Background jobs and notifications (F15, F16)
+- Status: **Done**
+- Added `redis:7-alpine` to `docker-compose.yml` and required `REDIS_URL` in env validation
+- Implemented `JobsModule` (BullMQ `email`, `pdf-extract`, and `alerts` queues with 3 retries + exponential backoff, deterministic job IDs, post-commit enqueuing, `unpdf` full-text extraction + `refreshSearchVector`, followed-author & saved-search alerts, and graceful recovery without half-written state when Redis is unavailable)
+- Implemented `NotificationsModule` (`GET /me/notifications`, `PATCH /me/notifications/:id/read`, `POST /me/notifications/read-all`) and wired in-app + email notifications into invitations, workflow transitions, and article publishing
+- Added `apps/api/prisma/backfill-pdf-text.ts` and updated `seed.ts` to extract PDF text via `unpdf`; backfilled all 500 seeded articles
+- Verified:
+  - `npm run lint`, `npm run typecheck`, `npm run build` (passed)
+  - `npm -w apps/api run test` (10/10), `npm -w apps/web run test` (3/3)
+  - `npm -w apps/api run test:e2e` (22/22, including `jobs-notifications.e2e-spec.ts`)
+
+
 
 
 

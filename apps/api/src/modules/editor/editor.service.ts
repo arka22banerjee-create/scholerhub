@@ -8,6 +8,7 @@ import {
 import type { AuthUser } from '../../common/types/auth-user.js';
 import { Role } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { JobsService } from '../jobs/jobs.service.js';
 import { refreshSearchVector } from '../search/search-vector.js';
 import { SubmissionWorkflowService } from '../submissions/submission-workflow.service.js';
 import type {
@@ -25,6 +26,7 @@ export class EditorService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly workflow: SubmissionWorkflowService,
+    private readonly jobsService: JobsService,
   ) {}
 
   private editorVenueIds(user: AuthUser): string[] {
@@ -277,6 +279,10 @@ export class EditorService {
         publishedAt: true,
       },
     });
+
+    // Enqueue background PDF text extraction and follower/saved-search alerts after commit.
+    await this.jobsService.enqueuePdfExtract(article.id);
+    await this.jobsService.enqueueAlerts(article.id);
 
     return article;
   }

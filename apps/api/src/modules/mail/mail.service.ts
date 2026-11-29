@@ -38,4 +38,20 @@ export class MailService {
     });
     this.logger.debug(`Sent password reset email to ${email}`);
   }
+
+  async sendNotificationEmail(params: {
+    to: string;
+    subject: string;
+    text: string;
+    html?: string;
+  }): Promise<void> {
+    await this.transporter.sendMail({
+      from: 'ScholarHub <no-reply@scholarhub.test>',
+      to: params.to,
+      subject: params.subject,
+      text: params.text,
+      ...(params.html ? { html: params.html } : {}),
+    });
+    this.logger.debug(`Sent notification email "${params.subject}" to ${params.to}`);
+  }
 }

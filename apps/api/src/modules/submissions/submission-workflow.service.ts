@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   InviteStatus,
@@ -10,6 +11,7 @@ import {
   SubmissionStatus,
 } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { JobsService } from '../jobs/jobs.service.js';
 
 export type SubmissionAction =
   | 'submit'
@@ -74,15 +76,27 @@ export interface TransitionParams {
 
 @Injectable()
 export class SubmissionWorkflowService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly jobsService?: JobsService,
+  ) {}
 
   async transition(params: TransitionParams) {
     const { submissionId, actorId, action, note, afterTransition } = params;
 
-    return this.prisma.$transaction(async (tx) => {
+    let emailContext: {
+      to: string;
+      name: string;
+      title: string;
+      nextStatus: SubmissionStatus;
+      auditId: string;
+    } | null = null;
+
+    const result = await this.prisma.$transaction(async (tx) => {
       const submission = await tx.submission.findUnique({
         where: { id: submissionId },
         include: {
+          submitter: { select: { id: true, email: true, name: true } },
           authors: { select: { userId: true } },
           subjects: { select: { id: true } },
           versions: {
@@ -210,7 +224,7 @@ export class SubmissionWorkflowService {
         await afterTransition(tx);
       }
 
-      await tx.auditLog.create({
+      const audit = await tx.auditLog.create({
         data: {
           actorId,
           action: `submission.${action}`,
@@ -222,9 +236,48 @@ export class SubmissionWorkflowService {
             note: note?.trim() || null,
           },
         },
+        select: { id: true },
       });
+
+      if (submission.submitter?.id) {
+        await tx.notification.create({
+          data: {
+            userId: submission.submitter.id,
+            type: 'submission_status',
+            message: `Submission "${submission.title}" status is now ${nextStatus}.`,
+            link: '/dashboard/submissions',
+          },
+        });
+        emailContext = {
+          to: submission.submitter.email,
+          name: submission.submitter.name,
+          title: submission.title,
+          nextStatus,
+          auditId: audit.id,
+        };
+      }
 
       return updated;
     });
+
+    if (emailContext && this.jobsService) {
+      const ctx = emailContext as {
+        to: string;
+        name: string;
+        title: string;
+        nextStatus: SubmissionStatus;
+        auditId: string;
+      };
+      await this.jobsService.enqueueEmail(
+        {
+          to: ctx.to,
+          subject: `Submission status update: ${ctx.title}`,
+          text: `Hello ${ctx.name},\n\nYour submission "${ctx.title}" moved to status: ${ctx.nextStatus}.`,
+        },
+        `email-status-${ctx.auditId}`,
+      );
+    }
+
+    return result;
   }
 }

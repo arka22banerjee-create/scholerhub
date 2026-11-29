@@ -5,6 +5,7 @@ import path from 'node:path';
 import { PrismaPg } from '@prisma/adapter-pg';
 import * as argon2 from 'argon2';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { extractText } from 'unpdf';
 import { PrismaClient, Role, VenueType } from '../src/generated/prisma/client.js';
 import { refreshSearchVector } from '../src/modules/search/search-vector.js';
 
@@ -451,8 +452,8 @@ async function main(): Promise<void> {
       const abstract =
         `We investigate ${topic.toLowerCase()} ${context.toLowerCase()} using ${adj.toLowerCase()} analytical methods. ` +
         `Experiments across benchmark datasets demonstrate improved stability, measurable throughput gains, and reproducible calibration.`;
-      const fullText =
-        `${abstract} Section 2 details the experimental design, telemetry pipelines, and numerical validation ` +
+      const bodyExcerpt =
+        `Section 2 details the experimental design, telemetry pipelines, and numerical validation ` +
         `conducted in collaboration with ${chosenAuthors[0]!.affiliation}. Findings confirm robust convergence across all evaluated regimes.`;
 
       const storageKey = `seed/article-${String(i).padStart(4, '0')}.pdf`;
@@ -467,10 +468,12 @@ async function main(): Promise<void> {
           venueLine: `${issue.venueName}, Vol. ${issue.volume}, No. ${issue.number} (${issue.year})`,
           doiSample,
           abstract,
-          body: fullText,
+          body: bodyExcerpt,
         });
         writeFileSync(diskPath, pdfBytes);
       }
+      const extracted = await extractText(new Uint8Array(pdfBytes), { mergePages: true });
+      const fullText = (extracted.text ?? '').replace(/\s+/g, ' ').trim() || `${abstract} ${bodyExcerpt}`;
       const checksum = createHash('sha256').update(pdfBytes).digest('hex');
 
       const fileId = detUuid(`file:${storageKey}`);

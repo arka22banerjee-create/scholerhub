@@ -8,6 +8,7 @@ import {
 import type { AuthUser } from '../../common/types/auth-user.js';
 import { InviteStatus, Role, SubmissionStatus, UserStatus } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { JobsService } from '../jobs/jobs.service.js';
 import type { CreateInvitationDto, UpdateReviewDto } from './dto/review.dto.js';
 import {
   type EditorSubmissionDto,
@@ -42,7 +43,10 @@ const REVIEWER_QUERY_INCLUDE = {
 
 @Injectable()
 export class ReviewsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly jobsService: JobsService,
+  ) {}
 
   private editorVenueIds(user: AuthUser): string[] {
     return user.roles
@@ -224,7 +228,7 @@ export class ReviewsService {
       });
     }
 
-    return this.prisma.$transaction(async (tx) => {
+    const created = await this.prisma.$transaction(async (tx) => {
       const existingRole = await tx.userRole.findFirst({
         where: { userId: reviewer.id, role: Role.REVIEWER, venueId: null },
       });
@@ -249,6 +253,15 @@ export class ReviewsService {
         },
       });
 
+      await tx.notification.create({
+        data: {
+          userId: reviewer.id,
+          type: 'review_invitation',
+          message: `You have been invited to review "${submission.title}" (due ${dueAt.toISOString().slice(0, 10)}).`,
+          link: '/dashboard/reviews',
+        },
+      });
+
       await tx.auditLog.create({
         data: {
           actorId: editor.id,
@@ -261,6 +274,18 @@ export class ReviewsService {
 
       return review;
     });
+
+    // Enqueue email only after the transaction has committed.
+    await this.jobsService.enqueueEmail(
+      {
+        to: reviewer.email,
+        subject: `Peer review invitation: ${submission.title}`,
+        text: `Hello ${reviewer.name},\n\nYou have been invited to review "${submission.title}". Due date: ${dueAt.toISOString().slice(0, 10)}.\n\nRespond on ScholarHub under Peer Reviews.`,
+      },
+      `email-invite-${created.id}`,
+    );
+
+    return created;
   }
 
   async listMyReviews(user: AuthUser): Promise<{
