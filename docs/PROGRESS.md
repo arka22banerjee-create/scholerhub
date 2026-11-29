@@ -124,6 +124,32 @@
   - `npm run lint`, `npm run typecheck`, `npm run build` (20/20 routes built)
   - `npm -w apps/api run test:e2e` (24/24, including `library-advanced.e2e-spec.ts` cross-user isolation, boolean precedence, and SQL injection resistance)
 
+### M6: OAI-PMH, COUNTER stats, institutional auth (F17, F18)
+- Status: **Skipped** (optional milestone skipped by user)
+
+### M7: Hardening and release
+- Status: **Done**
+- Implemented `DELETE /me` GDPR account deletion (`anonymise` name/email, revoke refresh tokens, remove roles/lists/searches/follows/notifications, preserve published `Authorship` names, block last active admin with `409 LAST_ADMIN_PROTECTED`) and `/account` UI button
+- Completed security pass (`helmet`, origin-checked CORS in `app.setup.ts`, `RealIpThrottlerGuard`, permission matrix e2e covering 401/403 across all protected endpoints in `apps/api/test/security-matrix.e2e-spec.ts`)
+- Audited dependencies with `npm audit` (8 vulnerabilities: 2 low, 1 moderate, 5 high in `@prisma/config`/`effect`, `@nestjs/mau`/`inquirer`/`tmp`, and `undici`; major downgrades/breaking fixes deferred cleanly)
+- Added `@axe-core/playwright` and `e2e/a11y.spec.ts` covering WCAG 2.1 AA checks across 11 public and authenticated pages (0 serious or critical violations)
+- Verified `SPEC.md` §10 load targets with `scripts/load-test.mjs` (50 concurrent users × 4 iterations = 200 requests per benchmark against built production servers):
+  - Search API (`GET /api/v1/search?q=Adaptive`): p50 `348 ms`, p95 `429 ms` (< 800 ms target), p99 `452 ms`, 0 failures
+  - Article SSR (`GET /articles/[id]`): p50 `739 ms`, p95 `1423 ms` (< 2500 ms target), p99 `1627 ms`, 0 failures
+- Added production container & ops assets: `apps/api/Dockerfile`, `apps/web/Dockerfile`, `.dockerignore`, `.env.prod.example`, `docker-compose.prod.yml` (with health checks, one-shot `prisma migrate deploy`, and persistent `postgres_data`, `redis_data`, `api_storage` volumes), `scripts/backup.sh`, `scripts/restore.sh`, `scripts/backup.ps1`, `scripts/restore.ps1`
+- Added `.github/workflows/ci.yml`, `docs/DEMO.md`, and updated `README.md`
+- Verified production Docker Compose boot (`scholarhub_prod` healthy on all services, `GET /api/v1/health` -> `200 {"status":"ok","db":"ok"}`, `GET /` -> `200`) and verified database + uploaded file backup/restore into a clean empty DB (`500` `Article` rows and `503` storage files restored)
+
+### Phase 2 Exit & Known Limitations
+- Status: **Done** (ready for deployment target selection)
+- Verified end-to-end across `npm run lint`, `npm run typecheck`, `npm test` (API unit 10/10, API e2e 26/26, Web unit 3/3), `npm run build`, and `npm run test:e2e` (Playwright 4/4)
+- **Known limitations:**
+  - `F17` (OAI-PMH 2.0 + COUNTER usage reports) and `F18` (institutional IP ranges & Shibboleth SSO) were skipped per user direction.
+  - Minted DOIs use the non-resolving local prefix `10.5555/scholarhub.<year>.<seq>` (`Sample DOI` badge); production Crossref/DataCite deposit is not wired in this prototype.
+  - `npm audit` reports 8 advisories (`effect`/`@prisma/config`, `tmp`/`inquirer`/`@nestjs/mau`, `undici`) whose npm audit fixes require breaking major updates and were intentionally not force-installed.
+  - Docker Hub pull/rate limits or host-specific reverse-proxy TLS termination (Caddy/Nginx/Cloudflare/PaaS ingress) must be configured when choosing the deployment host.
+
+
 
 
 

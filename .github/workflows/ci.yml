@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: scholar
+          POSTGRES_PASSWORD: scholar_ci_password
+          POSTGRES_DB: scholarhub
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U scholar -d scholarhub"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+      mailpit:
+        image: axllent/mailpit
+        ports:
+          - 1025:1025
+          - 8025:8025
+
+    env:
+      DATABASE_URL: postgresql://scholar:scholar_ci_password@localhost:5432/scholarhub
+      JWT_ACCESS_SECRET: ci-only-jwt-secret-replace-in-production-0123456789abcdef
+      FILE_TOKEN_SECRET: ci-only-file-secret-replace-in-production-0123456789abcdef
+      STORAGE_DIR: ./storage
+      WEB_URL: http://localhost:3000
+      API_INTERNAL_URL: http://localhost:4000
+      SMTP_HOST: localhost
+      SMTP_PORT: 1025
+      REDIS_URL: redis://localhost:6379
+      SEED_PASSWORD: ChangeMe123!
+      PORT: 4000
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client, migrate, and seed
+        run: npm run db:setup
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run unit and API e2e tests
+        run: npm test
+
+      - name: Build production bundles
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run browser Playwright e2e and accessibility checks
+        run: npm run test:e2e

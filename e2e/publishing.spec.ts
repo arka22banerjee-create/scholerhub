@@ -51,9 +51,15 @@ test('full publishing journey with revision round: author -> editor -> reviewer 
 }) => {
   const validPdf = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n');
 
-  const authorCtx = await browser.newContext();
-  const editorCtx = await browser.newContext();
-  const reviewerCtx = await browser.newContext();
+  const authorCtx = await browser.newContext({
+    extraHTTPHeaders: { 'X-Forwarded-For': '198.51.100.241' },
+  });
+  const editorCtx = await browser.newContext({
+    extraHTTPHeaders: { 'X-Forwarded-For': '198.51.100.242' },
+  });
+  const reviewerCtx = await browser.newContext({
+    extraHTTPHeaders: { 'X-Forwarded-For': '198.51.100.243' },
+  });
   const guestCtx = await browser.newContext();
 
   const authorPage = await authorCtx.newPage();

@@ -1,12 +1,13 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { useAuth } from '@/components/auth/auth-provider';
 import { ProtectedRoute } from '@/components/auth/protected-route';
-import { ApiError, apiFetch } from '@/lib/api-client';
+import { ApiError, apiFetch, setAccessToken } from '@/lib/api-client';
 import type { UserProfile } from '@/lib/types';
 
 const profileSchema = z.object({
@@ -18,9 +19,11 @@ const profileSchema = z.object({
 type ProfileValues = z.infer<typeof profileSchema>;
 
 function AccountForm() {
-  const { user, refreshProfile } = useAuth();
+  const { user, refreshProfile, logout } = useAuth();
+  const router = useRouter();
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const {
     register,
@@ -135,6 +138,35 @@ function AccountForm() {
             {isSubmitting ? 'Saving...' : 'Save profile'}
           </button>
         </form>
+
+        <div className="mt-8 border-t border-slate-200 pt-6">
+          <h2 className="text-base font-semibold text-red-900">Delete account</h2>
+          <p className="mt-1 text-xs text-slate-600">
+            Anonymises your profile and revokes all active sessions while preserving published
+            authorship records.
+          </p>
+          <button
+            type="button"
+            disabled={deleting}
+            onClick={async () => {
+              setError(null);
+              setDeleting(true);
+              try {
+                await apiFetch('/me', { method: 'DELETE' });
+                setAccessToken(null);
+                await logout().catch(() => undefined);
+                router.push('/');
+              } catch (err) {
+                setError(err instanceof ApiError ? err.message : 'Unable to delete account');
+              } finally {
+                setDeleting(false);
+              }
+            }}
+            className="mt-3 rounded-md border border-red-300 px-3.5 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+          >
+            {deleting ? 'Deleting...' : 'Delete my account'}
+          </button>
+        </div>
       </div>
     </div>
   );
