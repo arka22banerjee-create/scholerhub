@@ -8,6 +8,8 @@ import { RealIpThrottlerGuard } from './common/guards/real-ip-throttler.guard.js
 import { validateEnv } from './config/env.validation.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CatalogueModule } from './modules/catalogue/catalogue.module.js';
+import { CitationsModule } from './modules/citations/citations.module.js';
+import { FilesModule } from './modules/files/files.module.js';
 import { MailModule } from './modules/mail/mail.module.js';
 import { SearchModule } from './modules/search/search.module.js';
 import { UsersModule } from './modules/users/users.module.js';
@@ -32,6 +34,8 @@ import { PrismaModule } from './prisma/prisma.module.js';
     UsersModule,
     CatalogueModule,
     SearchModule,
+    FilesModule,
+    CitationsModule,
   ],
   controllers: [AppController],
   providers: [

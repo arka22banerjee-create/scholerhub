@@ -47,5 +47,17 @@
   - `npm -w apps/api run test` (3/3), `npm -w apps/web run test` (3/3)
   - `npm -w apps/api run test:e2e` (11/11: title-outranks-abstract ranking, all filters/sorts/facets, pagination, empty query, special characters, browse routes, access flag, view counting)
 
+### M5: PDF and citations (F5, F6)
+- Status: **Done**
+- Implemented `StorageService` interface and `LocalDiskStorageService` with path-traversal protection
+- Implemented `FilesModule`: `GET /articles/:id/pdf` (enforces `SPEC.md` §1 access rules, increments `downloadCount`, emits 60s HMAC-signed token URL, 30/min rate limit) and `GET /files/download` (validates HMAC signature & expiry, streams PDF with `Accept-Ranges` / `206 Partial Content` byte-range support)
+- Implemented `CitationsModule`: `GET /articles/:id/citation` and `GET /citations` (max 20) supporting `bibtex` (with single-pass escaping), `ris`, and `text`
+- Implemented `PdfViewer` (`react-pdf` client component loaded via `next/dynamic` with `ssr: false` and `pdf.worker.min.mjs` copied by `predev`/`prebuild`), `CiteDialog`, `Download PDF` button, and restricted access prompt on `/articles/[id]`
+- Verified:
+  - `npm run lint`, `npm run typecheck`, `npm run build` (passed)
+  - `npm -w apps/api run test` (7/7, including citation escaping & snapshot tests), `npm -w apps/web run test` (3/3)
+  - `npm -w apps/api run test:e2e` (14/14, including full role/ownership PDF matrix, byte-range 206 streaming, altered/expired token 401s, single/bulk citations & >20 rejection)
+
+
 
 
