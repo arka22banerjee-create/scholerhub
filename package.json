@@ -1,0 +1,23 @@
+{
+  "name": "scholarhub",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=24.15.0"
+  },
+  "scripts": {
+    "infra:up": "docker compose up -d",
+    "db:setup": "npm -w apps/api run db:setup",
+    "dev": "concurrently -n api,web -c blue,green \"npm -w apps/api run start:dev\" \"npm -w apps/web run dev\"",
+    "lint": "npm -w apps/api run lint && npm -w apps/web run lint",
+    "typecheck": "npm -w apps/api run typecheck && npm -w apps/web run typecheck",
+    "test": "npm -w apps/api run test && npm -w apps/api run test:e2e && npm -w apps/web run test",
+    "build": "npm -w apps/api run build && npm -w apps/web run build",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7"
+  }
+}

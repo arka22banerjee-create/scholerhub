@@ -1,0 +1,15 @@
+node_modules/
+.env
+.env.*
+!.env.example
+storage/
+apps/api/storage/
+apps/api/src/generated/
+apps/api/dist/
+apps/web/.next/
+apps/web/out/
+playwright-report/
+test-results/
+coverage/
+*.tsbuildinfo
+.DS_Store
