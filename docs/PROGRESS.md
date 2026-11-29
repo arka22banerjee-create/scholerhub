@@ -38,4 +38,14 @@
   - `npm -w apps/api run test` (3/3), `npm -w apps/web run test` (3/3)
   - `npm -w apps/api run test:e2e` (7/7, including Mailpit email delivery, refresh reuse revocation, RBAC + venue scope, rate limits)
 
+### M4: Search, browse and article page (F2, F3, F4, F7)
+- Status: **Done**
+- Implemented `CatalogueModule` (`GET /home`, `GET /venues`, `GET /venues/:slug`, `GET /issues/:id`, `GET /subjects`, `GET /articles/:id` with `hasAccess` check and view counting) and `SearchModule` (`GET /search` with parameterised `Prisma.sql`, `websearch_to_tsquery`, `ts_rank`, cross-filtered facets, sort modes, pagination, 60/min rate limit)
+- Implemented Next.js App Router pages: `/` (hero search, 2-level subjects, recent & most-downloaded), `/search` (URL-driven state, desktop sidebar + mobile 360px filter drawer, facets, sort, pagination, bulk citation selection), `/articles/[id]` (server-rendered with `citation_*` meta tags, `Sample DOI`, references), `/venues`, `/venues/[slug]`, and `/issues/[id]`
+- Verified:
+  - `npm run lint`, `npm run typecheck`, `npm run build` (passed, including Partial Prerender on all dynamic routes)
+  - `npm -w apps/api run test` (3/3), `npm -w apps/web run test` (3/3)
+  - `npm -w apps/api run test:e2e` (11/11: title-outranks-abstract ranking, all filters/sorts/facets, pagination, empty query, special characters, browse routes, access flag, view counting)
+
+
 
