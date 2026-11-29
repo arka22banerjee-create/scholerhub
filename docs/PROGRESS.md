@@ -14,3 +14,17 @@
   - `npm test` (API unit 1/1, API e2e 1/1, Web unit 1/1)
   - `npm run build` (API + Web production build passed)
   - `npm run dev` (`http://localhost:3000/api/v1/health` -> `HTTP 200 {"status":"ok"}`)
+
+### M2: Database and seed
+- Status: **Done**
+- Installed Prisma 7 (`prisma@7`, `@prisma/client@7`, `@prisma/adapter-pg@7`), `pg`, `dotenv`, `argon2`, `pdf-lib`, `tsx`
+- Added full schema from `SPEC.md` §2 in `apps/api/prisma/schema.prisma` and `apps/api/prisma.config.ts`
+- Applied initial migration (`20261129101820_init`) and generated client to `apps/api/src/generated/prisma`
+- Added `PrismaService` (`PrismaPg` adapter) and updated `GET /api/v1/health` to query the DB (`SELECT 1`)
+- Implemented `refreshSearchVector(prisma, articleId)` and deterministic idempotent seed (`apps/api/prisma/seed.ts`): 6 demo users, 40 author users, 6 venues with 2022–2026 issues (demo editor on 2), 2-level subject tree, 500 articles (~30% restricted) with `pdf-lib` PDFs, chronological references with recomputed `citationCount`, and `searchVector` updates; refuses `NODE_ENV=production`
+- Verified:
+  - `npm run lint` & `npm run typecheck` (passed)
+  - `npm run db:setup` run twice consecutively (no errors, 6 venues, 50 issues, 500 articles)
+  - `npm test` (API unit 1/1, API e2e 3/3 asserting 500 articles & 0 null `searchVector`, Web unit 1/1)
+  - `NODE_ENV=production` seed guard exited 1
+

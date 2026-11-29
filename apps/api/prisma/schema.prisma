@@ -1,0 +1,328 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  READER
+  AUTHOR
+  REVIEWER
+  EDITOR
+  ADMIN
+}
+
+enum UserStatus {
+  active
+  disabled
+  deleted
+}
+
+enum TokenType {
+  refresh
+  reset
+}
+
+enum VenueType {
+  journal
+  conference
+}
+
+enum SubmissionStatus {
+  draft
+  submitted
+  under_review
+  revision_requested
+  accepted
+  published
+  rejected
+  withdrawn
+}
+
+enum InviteStatus {
+  invited
+  accepted
+  declined
+  completed
+}
+
+enum Recommendation {
+  accept
+  minor_revision
+  major_revision
+  reject
+}
+
+enum EventType {
+  view
+  download
+}
+
+model User {
+  id              String         @id @default(uuid())
+  name            String
+  email           String         @unique
+  passwordHash    String?
+  affiliation     String?
+  bio             String?
+  hasSubscription Boolean        @default(false)
+  status          UserStatus     @default(active)
+  createdAt       DateTime       @default(now())
+  roles           UserRole[]
+  tokens          AuthToken[]
+  submissions     Submission[]
+  authorships     Authorship[]
+  reviews         Review[]
+  files           StoredFile[]
+  readingLists    ReadingList[]
+  savedSearches   SavedSearch[]
+  following       Follow[]       @relation("follower")
+  followers       Follow[]       @relation("followed")
+  notifications   Notification[]
+  auditLogs       AuditLog[]
+}
+
+model UserRole {
+  id      String  @id @default(uuid())
+  userId  String
+  role    Role
+  venueId String?
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  venue   Venue?  @relation(fields: [venueId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, role, venueId])
+}
+
+model AuthToken {
+  id        String    @id @default(uuid())
+  userId    String
+  type      TokenType
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Venue {
+  id          String       @id @default(uuid())
+  slug        String       @unique
+  name        String
+  type        VenueType
+  description String
+  issues      Issue[]
+  submissions Submission[]
+  editors     UserRole[]
+}
+
+model Issue {
+  id          String    @id @default(uuid())
+  venueId     String
+  year        Int
+  volume      Int
+  number      Int
+  publishedAt DateTime?
+  venue       Venue     @relation(fields: [venueId], references: [id])
+  articles    Article[]
+
+  @@unique([venueId, volume, number])
+}
+
+model Subject {
+  id          String       @id @default(uuid())
+  name        String       @unique
+  parentId    String?
+  parent      Subject?     @relation("tree", fields: [parentId], references: [id])
+  children    Subject[]    @relation("tree")
+  articles    Article[]
+  submissions Submission[]
+}
+
+model StoredFile {
+  id           String              @id @default(uuid())
+  storageKey   String              @unique
+  originalName String
+  size         Int
+  mimeType     String
+  checksum     String
+  uploadedById String?
+  createdAt    DateTime            @default(now())
+  uploadedBy   User?               @relation(fields: [uploadedById], references: [id])
+  versions     SubmissionVersion[]
+  articles     Article[]
+}
+
+model Submission {
+  id          String              @id @default(uuid())
+  venueId     String
+  submitterId String
+  title       String
+  abstract    String              @default("")
+  keywords    String[]
+  status      SubmissionStatus    @default(draft)
+  submittedAt DateTime?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  venue       Venue               @relation(fields: [venueId], references: [id])
+  submitter   User                @relation(fields: [submitterId], references: [id])
+  versions    SubmissionVersion[]
+  authors     Authorship[]
+  subjects    Subject[]
+  article     Article?
+}
+
+model SubmissionVersion {
+  id           String     @id @default(uuid())
+  submissionId String
+  number       Int
+  fileId       String
+  responseNote String?
+  submittedAt  DateTime?
+  createdAt    DateTime   @default(now())
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  file         StoredFile @relation(fields: [fileId], references: [id])
+  reviews      Review[]
+
+  @@unique([submissionId, number])
+}
+
+model Review {
+  id             String            @id @default(uuid())
+  versionId      String
+  reviewerId     String
+  inviteStatus   InviteStatus      @default(invited)
+  dueAt          DateTime
+  score          Int?
+  comments       String?
+  privateNote    String?
+  recommendation Recommendation?
+  completedAt    DateTime?
+  version        SubmissionVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  reviewer       User              @relation(fields: [reviewerId], references: [id])
+
+  @@unique([versionId, reviewerId])
+}
+
+model Article {
+  id            String                   @id @default(uuid())
+  submissionId  String?                  @unique
+  issueId       String
+  fileId        String
+  title         String
+  abstract      String
+  keywords      String[]
+  doiSample     String                   @unique
+  openAccess    Boolean                  @default(true)
+  publishedAt   DateTime
+  citationCount Int                      @default(0)
+  viewCount     Int                      @default(0)
+  downloadCount Int                      @default(0)
+  fullText      String?
+  searchVector  Unsupported("tsvector")?
+  submission    Submission?              @relation(fields: [submissionId], references: [id])
+  issue         Issue                    @relation(fields: [issueId], references: [id])
+  file          StoredFile               @relation(fields: [fileId], references: [id])
+  authors       Authorship[]
+  subjects      Subject[]
+  references    Reference[]              @relation("source")
+  citedBy       Reference[]              @relation("cited")
+  listItems     ListItem[]
+  events        Event[]
+
+  @@index([searchVector], type: Gin)
+  @@index([publishedAt])
+}
+
+model Authorship {
+  id           String      @id @default(uuid())
+  submissionId String?
+  articleId    String?
+  userId       String?
+  name         String
+  affiliation  String?
+  position     Int
+  submission   Submission? @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  article      Article?    @relation(fields: [articleId], references: [id])
+  user         User?       @relation(fields: [userId], references: [id])
+}
+
+model Reference {
+  id             String   @id @default(uuid())
+  articleId      String
+  rawText        String
+  citedArticleId String?
+  position       Int
+  article        Article  @relation("source", fields: [articleId], references: [id], onDelete: Cascade)
+  citedArticle   Article? @relation("cited", fields: [citedArticleId], references: [id])
+
+  @@map("article_references")
+}
+
+model ReadingList {
+  id      String     @id @default(uuid())
+  ownerId String
+  name    String
+  owner   User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  items   ListItem[]
+}
+
+model ListItem {
+  listId    String
+  articleId String
+  addedAt   DateTime    @default(now())
+  list      ReadingList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  article   Article     @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@id([listId, articleId])
+}
+
+model SavedSearch {
+  id     String @id @default(uuid())
+  userId String
+  name   String
+  query  Json
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Follow {
+  followerId String
+  authorId   String
+  follower   User   @relation("follower", fields: [followerId], references: [id], onDelete: Cascade)
+  author     User   @relation("followed", fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, authorId])
+}
+
+model Notification {
+  id        String    @id @default(uuid())
+  userId    String
+  type      String
+  message   String
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Event {
+  id        String    @id @default(uuid())
+  type      EventType
+  articleId String
+  createdAt DateTime  @default(now())
+  article   Article   @relation(fields: [articleId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  actorId   String?
+  action    String
+  entity    String
+  entityId  String
+  details   Json?
+  createdAt DateTime @default(now())
+  actor     User?    @relation(fields: [actorId], references: [id])
+}
