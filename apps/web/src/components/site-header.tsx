@@ -37,6 +37,11 @@ export function SiteHeader() {
                 Reviews
               </Link>
             )}
+            {hasRole('EDITOR') && (
+              <Link href="/dashboard/editor" className="hover:text-slate-950">
+                Editor
+              </Link>
+            )}
             {hasRole('ADMIN') && (
               <Link href="/admin" className="font-medium text-indigo-700 hover:text-indigo-900">
                 Admin

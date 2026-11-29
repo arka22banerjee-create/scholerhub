@@ -94,6 +94,17 @@
   - `npm -w apps/api run test` (10/10), `npm -w apps/web run test` (3/3)
   - `npm -w apps/api run test:e2e` (19/19, including `reviews.e2e-spec.ts` proving author responses never leak reviewer identity or `privateNote`)
 
+### M3: Decisions and publishing (F10)
+- Status: **Done**
+- Implemented `EditorModule` (`GET /editor/venues`, `POST /issues`, `POST /submissions/:id/screen`, `POST /submissions/:id/resume`, `POST /submissions/:id/decision`, `POST /submissions/:id/publish`)
+- Transactional publishing creates `Article`, links `Authorship.articleId`, copies subjects and latest file, assigns unique `10.5555/scholarhub.<year>.<seq>` sample DOI, sets `publishedAt`, refreshes `searchVector` inside the transaction, and prevents duplicate publishing (`409`)
+- Implemented `/dashboard/editor` (`ProtectedRoute roles={['EDITOR', 'ADMIN']}`) with screening, reviewer invitations, review inspection, decisions, resume, issue builder, and publish controls
+- Verified:
+  - `npm run lint`, `npm run typecheck`, `npm run build` (passed)
+  - `npm -w apps/api run test` (10/10), `npm -w apps/web run test` (3/3), `npm -w apps/api run test:e2e` (20/20, including `publishing.e2e-spec.ts`)
+  - `npm run test:e2e` (3/3 Playwright journeys, including `e2e/publishing.spec.ts` full revision-round publishing journey -> guest search)
+
+
 
 
 

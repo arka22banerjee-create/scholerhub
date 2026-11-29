@@ -10,6 +10,7 @@ import { AdminModule } from './modules/admin/admin.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CatalogueModule } from './modules/catalogue/catalogue.module.js';
 import { CitationsModule } from './modules/citations/citations.module.js';
+import { EditorModule } from './modules/editor/editor.module.js';
 import { FilesModule } from './modules/files/files.module.js';
 import { MailModule } from './modules/mail/mail.module.js';
 import { ReviewsModule } from './modules/reviews/reviews.module.js';
@@ -42,6 +43,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     AdminModule,
     SubmissionsModule,
     ReviewsModule,
+    EditorModule,
   ],
   controllers: [AppController],
   providers: [
