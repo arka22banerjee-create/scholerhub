@@ -28,3 +28,14 @@
   - `npm test` (API unit 1/1, API e2e 3/3 asserting 500 articles & 0 null `searchVector`, Web unit 1/1)
   - `NODE_ENV=production` seed guard exited 1
 
+### M3: Auth and roles (F1)
+- Status: **Done**
+- Implemented `SPEC.md` §3 authentication in `apps/api`: Argon2id passwords, 15m in-memory JWT access tokens, 7d `httpOnly`/`SameSite=Strict` refresh tokens with rotation and reuse revocation, `X-Requested-With: scholarhub` CSRF header check, Mailpit password reset emails (1h single-use token), `GET`/`PATCH /me`
+- Implemented `JwtAuthGuard`, `OptionalJwtAuthGuard`, `@Roles()`, `@VenueScope()`, `RolesGuard`, `GlobalExceptionFilter` (`{ code, message, details }`), `RealIpThrottlerGuard` (`trust proxy`), `helmet`, Swagger at `/api/docs`
+- Implemented `apps/web` auth context (`AuthProvider`) with shared in-flight refresh deduplication, `apiFetch` auto-refresh, `ProtectedRoute`, `/login`, `/register`, `/reset`, and `/account`
+- Verified:
+  - `npm run lint`, `npm run typecheck`, `npm run build` (passed)
+  - `npm -w apps/api run test` (3/3), `npm -w apps/web run test` (3/3)
+  - `npm -w apps/api run test:e2e` (7/7, including Mailpit email delivery, refresh reuse revocation, RBAC + venue scope, rate limits)
+
+
