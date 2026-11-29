@@ -84,6 +84,17 @@
   - `npm -w apps/api run test` (10/10, including all allowed/forbidden transitions in `submission-workflow.service.spec.ts`), `npm -w apps/web run test` (3/3)
   - `npm -w apps/api run test:e2e` (18/18, including non-PDF/renamed/oversized rejection and cross-user isolation)
 
+### M2: Peer review (F9)
+- Status: **Done**
+- Implemented `ReviewsModule` (`GET /editor/submissions` scoped to editor venues, `POST /submissions/:id/invitations`, `GET /reviews`, `GET/PATCH /reviews/:id`)
+- Enforced single-blind isolation with separate DTOs (`AuthorSafeSubmissionDto` with sanitized `submission.*` timeline and no reviewer identity/`privateNote`, `ReviewerAssignmentDto` with PDF gated until `accepted`/`completed`, `EditorSubmissionDto` with full review details), blocked self-review and unassigned reviewers
+- Implemented `/dashboard/reviews` (`ProtectedRoute roles={['REVIEWER', 'ADMIN']}`) for accept/decline, PDF viewing, and review submission
+- Verified:
+  - `npm run lint`, `npm run typecheck`, `npm run build` (passed)
+  - `npm -w apps/api run test` (10/10), `npm -w apps/web run test` (3/3)
+  - `npm -w apps/api run test:e2e` (19/19, including `reviews.e2e-spec.ts` proving author responses never leak reviewer identity or `privateNote`)
+
+
 
 
 

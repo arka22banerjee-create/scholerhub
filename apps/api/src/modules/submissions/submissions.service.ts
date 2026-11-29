@@ -150,7 +150,11 @@ export class SubmissionsService {
         },
       }),
       this.prisma.auditLog.findMany({
-        where: { entity: 'Submission', entityId: submissionId },
+        where: {
+          entity: 'Submission',
+          entityId: submissionId,
+          action: { startsWith: 'submission.' },
+        },
         orderBy: { createdAt: 'asc' },
         select: { id: true, action: true, details: true, createdAt: true },
       }),
@@ -178,12 +182,22 @@ export class SubmissionsService {
       authors: submission.authors,
       subjects: submission.subjects,
       versions: submission.versions,
-      timeline: logs.map((l) => ({
-        id: l.id,
-        action: l.action,
-        details: l.details,
-        createdAt: l.createdAt,
-      })),
+      timeline: logs.map((l) => {
+        const raw =
+          l.details && typeof l.details === 'object' && !Array.isArray(l.details)
+            ? (l.details as Record<string, unknown>)
+            : {};
+        return {
+          id: l.id,
+          action: l.action,
+          details: {
+            from: typeof raw['from'] === 'string' ? raw['from'] : null,
+            to: typeof raw['to'] === 'string' ? raw['to'] : null,
+            note: typeof raw['note'] === 'string' ? raw['note'] : null,
+          },
+          createdAt: l.createdAt,
+        };
+      }),
     };
   }
 
