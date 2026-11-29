@@ -115,6 +115,16 @@
   - `npm -w apps/api run test` (10/10), `npm -w apps/web run test` (3/3)
   - `npm -w apps/api run test:e2e` (22/22, including `jobs-notifications.e2e-spec.ts`)
 
+### M5: Library, profiles, advanced search (F12, F13, F14)
+- Status: **Done**
+- Implemented `LibraryModule`: reading lists (`/me/lists`, `/me/lists/:id/items`), saved searches (`/me/searches`), author follows (`/me/follows`) with strict ownership checks, and public `GET /authors/:id` profiles (publications, co-authors, metrics, follower status)
+- Implemented `POST /search/advanced` supporting `title`, `author`, `abstract`, `keywords`, and `fullText` with top-to-bottom `AND`/`OR`/`NOT` evaluation via parameterised `Prisma.sql`
+- Implemented `/library`, `/search/advanced`, `/authors/[id]`, author links and list saving on `/articles/[id]`, and `Save search` on `/search`
+- Verified:
+  - `npm run lint`, `npm run typecheck`, `npm run build` (20/20 routes built)
+  - `npm -w apps/api run test:e2e` (24/24, including `library-advanced.e2e-spec.ts` cross-user isolation, boolean precedence, and SQL injection resistance)
+
+
 
 
 

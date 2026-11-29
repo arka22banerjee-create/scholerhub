@@ -57,11 +57,18 @@ describe('Decisions and publishing with revision round (e2e)', () => {
   });
 
   afterAll(async () => {
-    if (createdArticleIds.length > 0) {
-      await prisma.article.deleteMany({ where: { id: { in: createdArticleIds } } });
-    }
     if (createdSubmissionIds.length > 0) {
+      await prisma.article.deleteMany({
+        where: {
+          OR: [
+            { id: { in: createdArticleIds } },
+            { submissionId: { in: createdSubmissionIds } },
+          ],
+        },
+      });
       await prisma.submission.deleteMany({ where: { id: { in: createdSubmissionIds } } });
+    } else if (createdArticleIds.length > 0) {
+      await prisma.article.deleteMany({ where: { id: { in: createdArticleIds } } });
     }
     if (createdIssueIds.length > 0) {
       await prisma.issue.deleteMany({ where: { id: { in: createdIssueIds } } });
@@ -204,7 +211,12 @@ describe('Decisions and publishing with revision round (e2e)', () => {
     const issueRes = await request(app.getHttpServer())
       .post('/api/v1/issues')
       .set('Authorization', `Bearer ${editorToken}`)
-      .send({ venueId: editorVenueId, year: 2026, volume: 95, number: 1 })
+      .send({
+        venueId: editorVenueId,
+        year: 2026,
+        volume: 100 + (Math.floor(Date.now() / 1000) % 800),
+        number: 1,
+      })
       .expect(201);
     createdIssueIds.push(issueRes.body.id as string);
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -34,9 +34,29 @@ export function ArticleActions({
   openAccess,
 }: ArticleActionsProps) {
   const { user, isLoading: authLoading } = useAuth();
+  const queryClient = useQueryClient();
   const [citeOpen, setCiteOpen] = useState(false);
   const [viewerOpen, setViewerOpen] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [savedMsg, setSavedMsg] = useState<string | null>(null);
+
+  const listsQuery = useQuery({
+    queryKey: ['library', 'lists'],
+    queryFn: () => apiFetch<Array<{ id: string; name: string }>>('/me/lists'),
+    enabled: Boolean(user),
+  });
+
+  const addToListMutation = useMutation({
+    mutationFn: (listId: string) =>
+      apiFetch(`/me/lists/${listId}/items`, {
+        method: 'POST',
+        body: JSON.stringify({ articleId }),
+      }),
+    onSuccess: () => {
+      setSavedMsg('Saved to reading list.');
+      void queryClient.invalidateQueries({ queryKey: ['library', 'lists'] });
+    },
+  });
 
   const { data: authedDetail } = useQuery({
     queryKey: ['article-access', articleId, user?.id],
@@ -89,6 +109,27 @@ export function ArticleActions({
             Cite
           </button>
 
+          {user && listsQuery.data && listsQuery.data.length > 0 && (
+            <select
+              aria-label="Save to reading list"
+              defaultValue=""
+              onChange={(e) => {
+                if (e.target.value) {
+                  addToListMutation.mutate(e.target.value);
+                  e.target.value = '';
+                }
+              }}
+              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-800"
+            >
+              <option value="">Save to list...</option>
+              {listsQuery.data.map((list) => (
+                <option key={list.id} value={list.id}>
+                  {list.name}
+                </option>
+              ))}
+            </select>
+          )}
+
           {hasAccess && (
             <>
               <button
@@ -109,6 +150,12 @@ export function ArticleActions({
           )}
         </div>
       </div>
+
+      {savedMsg && (
+        <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
+          {savedMsg}
+        </div>
+      )}
 
       {downloadError && (
         <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">

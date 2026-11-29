@@ -91,7 +91,16 @@ async function ArticleBody({ params }: { params: Promise<{ id: string }> }) {
         <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm text-slate-800">
           {article.authors.map((author) => (
             <li key={author.id}>
-              <span className="font-medium">{author.name}</span>
+              {author.userId ? (
+                <Link
+                  href={`/authors/${author.userId}`}
+                  className="font-medium text-indigo-700 hover:underline"
+                >
+                  {author.name}
+                </Link>
+              ) : (
+                <span className="font-medium">{author.name}</span>
+              )}
               {author.affiliation && (
                 <span className="text-slate-500"> ({author.affiliation})</span>
               )}

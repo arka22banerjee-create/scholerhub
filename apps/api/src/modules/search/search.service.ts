@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma, type VenueType } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { ARTICLE_SUMMARY_INCLUDE } from '../catalogue/catalogue.service.js';
+import type { AdvancedSearchDto, AdvancedSearchRowDto } from './dto/advanced-search.dto.js';
 import type { SearchQueryDto, SearchSort } from './dto/search-query.dto.js';
 
 const PAGE_SIZE = 20;
@@ -210,6 +211,91 @@ export class SearchService {
           restricted: restrictedCount,
         },
       },
+    };
+  }
+
+  private buildFieldPredicate(row: AdvancedSearchRowDto): Prisma.Sql {
+    const term = row.term.trim();
+    switch (row.field) {
+      case 'title':
+        return Prisma.sql`to_tsvector('english', COALESCE(a.title, '')) @@ websearch_to_tsquery('english', ${term})`;
+      case 'abstract':
+        return Prisma.sql`to_tsvector('english', COALESCE(a.abstract, '')) @@ websearch_to_tsquery('english', ${term})`;
+      case 'fullText':
+        return Prisma.sql`to_tsvector('english', COALESCE(a."fullText", '')) @@ websearch_to_tsquery('english', ${term})`;
+      case 'keywords':
+        return Prisma.sql`to_tsvector('english', COALESCE(array_to_string(a.keywords, ' '), '')) @@ websearch_to_tsquery('english', ${term})`;
+      case 'author':
+        return Prisma.sql`EXISTS (
+          SELECT 1 FROM "Authorship" au
+          WHERE au."articleId" = a.id
+          AND to_tsvector('english', COALESCE(au.name, '')) @@ websearch_to_tsquery('english', ${term})
+        )`;
+    }
+  }
+
+  buildAdvancedWhereSql(rows: AdvancedSearchRowDto[]): Prisma.Sql {
+    let expr = this.buildFieldPredicate(rows[0]!);
+    if (rows[0]!.operator === 'NOT') {
+      expr = Prisma.sql`NOT (${expr})`;
+    }
+
+    for (let i = 1; i < rows.length; i++) {
+      const row = rows[i]!;
+      const pred = this.buildFieldPredicate(row);
+      if (row.operator === 'OR') {
+        expr = Prisma.sql`(${expr}) OR (${pred})`;
+      } else if (row.operator === 'NOT') {
+        expr = Prisma.sql`(${expr}) AND NOT (${pred})`;
+      } else {
+        expr = Prisma.sql`(${expr}) AND (${pred})`;
+      }
+    }
+
+    return expr;
+  }
+
+  async advancedSearch(dto: AdvancedSearchDto) {
+    const page = dto.page ?? 1;
+    const offset = (page - 1) * PAGE_SIZE;
+    const whereSql = this.buildAdvancedWhereSql(dto.rows);
+
+    const [countRows, idRows] = await Promise.all([
+      this.prisma.$queryRaw<Array<{ total: number }>>`
+        SELECT COUNT(*)::int AS total
+        FROM "Article" a
+        WHERE ${whereSql}
+      `,
+      this.prisma.$queryRaw<Array<{ id: string }>>`
+        SELECT a.id
+        FROM "Article" a
+        WHERE ${whereSql}
+        ORDER BY a."publishedAt" DESC, a.id ASC
+        LIMIT ${PAGE_SIZE}
+        OFFSET ${offset}
+      `,
+    ]);
+
+    const total = countRows[0]?.total ?? 0;
+    const orderedIds = idRows.map((r) => r.id);
+
+    let items: Array<Record<string, unknown>> = [];
+    if (orderedIds.length > 0) {
+      const hydrated = await this.prisma.article.findMany({
+        where: { id: { in: orderedIds } },
+        include: ARTICLE_SUMMARY_INCLUDE,
+      });
+      const byId = new Map(hydrated.map((article) => [article.id, article]));
+      items = orderedIds
+        .map((id) => byId.get(id))
+        .filter((item): item is NonNullable<typeof item> => item !== undefined);
+    }
+
+    return {
+      items,
+      page,
+      pageSize: PAGE_SIZE,
+      total,
     };
   }
 }

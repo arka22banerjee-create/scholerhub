@@ -101,7 +101,7 @@ export class ReviewsService {
             createdAt: true,
             file: { select: { id: true, originalName: true, size: true } },
             reviews: {
-              orderBy: { dueAt: 'asc' },
+              orderBy: [{ dueAt: 'asc' }, { id: 'asc' }],
               select: {
                 id: true,
                 inviteStatus: true,

@@ -264,7 +264,10 @@ describe('Peer review workflow and blind DTO isolation (e2e)', () => {
     const editorItem = editorQueueAfter.body.items.find(
       (s: { id: string }) => s.id === assignedSubId,
     );
-    expect(editorItem.versions[0].reviews[0].privateNote).toBe('SECRET_EDITOR_ONLY_NOTE');
-    expect(editorItem.versions[0].reviews[0].reviewer.email).toBe('reviewer@scholarhub.test');
+    const completedRev = editorItem.versions[0].reviews.find(
+      (r: { reviewer: { email: string } }) => r.reviewer.email === 'reviewer@scholarhub.test',
+    );
+    expect(completedRev.privateNote).toBe('SECRET_EDITOR_ONLY_NOTE');
+    expect(completedRev.reviewer.email).toBe('reviewer@scholarhub.test');
   });
 });

@@ -1,9 +1,11 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, Suspense, useEffect, useState } from 'react';
 import { ArticleCard } from '@/components/article-card';
+import { useAuth } from '@/components/auth/auth-provider';
 import { apiFetch } from '@/lib/api-client';
 import type { SearchResponse } from '@/lib/types';
 
@@ -178,8 +180,10 @@ function SearchFiltersPanel({
 }
 
 function SearchContent() {
+  const { user } = useAuth();
   const searchParams = useSearchParams();
   const router = useRouter();
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
   const q = searchParams.get('q') ?? '';
   const yearFrom = searchParams.get('yearFrom') ?? '';
@@ -211,6 +215,28 @@ function SearchContent() {
   }, [drawerOpen]);
 
   const queryString = searchParams.toString();
+
+  const saveSearchMutation = useMutation({
+    mutationFn: () =>
+      apiFetch('/me/searches', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: q ? `Search: ${q}` : 'Filtered search',
+          query: {
+            ...(q ? { q } : {}),
+            ...(yearFrom ? { yearFrom: Number(yearFrom) } : {}),
+            ...(yearTo ? { yearTo: Number(yearTo) } : {}),
+            ...(typeFilter ? { type: typeFilter } : {}),
+            ...(venueFilter ? { venue: venueFilter } : {}),
+            ...(subjectFilter ? { subject: subjectFilter } : {}),
+            ...(openAccessFilter === 'true' || openAccessFilter === 'false'
+              ? { openAccess: openAccessFilter === 'true' }
+              : {}),
+          },
+        }),
+      }),
+    onSuccess: () => setSavedNotice('Search saved to your Library.'),
+  });
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ['search', queryString],
@@ -290,7 +316,23 @@ function SearchContent() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/search/advanced"
+              className="text-sm font-medium text-indigo-700 hover:underline"
+            >
+              Advanced search
+            </Link>
+            {user && (
+              <button
+                type="button"
+                disabled={saveSearchMutation.isPending}
+                onClick={() => saveSearchMutation.mutate()}
+                className="rounded-md border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Save search
+              </button>
+            )}
             <label htmlFor="sort-select" className="text-sm text-slate-600">
               Sort
             </label>
@@ -307,6 +349,9 @@ function SearchContent() {
             </select>
           </div>
         </div>
+        {savedNotice && (
+          <p className="mt-2 text-xs text-emerald-800">{savedNotice}</p>
+        )}
       </div>
 
       {selectedIds.length > 0 && (

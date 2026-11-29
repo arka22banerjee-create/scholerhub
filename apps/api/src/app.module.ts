@@ -13,6 +13,7 @@ import { CitationsModule } from './modules/citations/citations.module.js';
 import { EditorModule } from './modules/editor/editor.module.js';
 import { FilesModule } from './modules/files/files.module.js';
 import { JobsModule } from './modules/jobs/jobs.module.js';
+import { LibraryModule } from './modules/library/library.module.js';
 import { MailModule } from './modules/mail/mail.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { ReviewsModule } from './modules/reviews/reviews.module.js';
@@ -48,6 +49,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     ReviewsModule,
     EditorModule,
     NotificationsModule,
+    LibraryModule,
   ],
   controllers: [AppController],
   providers: [
