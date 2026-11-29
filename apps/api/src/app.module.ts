@@ -13,6 +13,7 @@ import { CitationsModule } from './modules/citations/citations.module.js';
 import { FilesModule } from './modules/files/files.module.js';
 import { MailModule } from './modules/mail/mail.module.js';
 import { SearchModule } from './modules/search/search.module.js';
+import { SubmissionsModule } from './modules/submissions/submissions.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
@@ -38,6 +39,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     FilesModule,
     CitationsModule,
     AdminModule,
+    SubmissionsModule,
   ],
   controllers: [AppController],
   providers: [

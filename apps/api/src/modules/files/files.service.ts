@@ -1,9 +1,11 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import {
+  BadRequestException,
   ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
+  PayloadTooLargeException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -169,6 +171,94 @@ export class FilesService {
       exp,
     });
 
+    return {
+      url: `/api/v1/files/download?token=${encodeURIComponent(token)}`,
+      expiresAt: new Date(exp).toISOString(),
+    };
+  }
+
+  async saveValidatedPdf(
+    uploadedById: string,
+    file: { buffer: Buffer; originalname: string; mimetype: string; size: number } | undefined,
+  ) {
+    const MAX_PDF_BYTES = 20 * 1024 * 1024;
+    if (!file || !file.buffer || file.size === 0) {
+      throw new BadRequestException({
+        code: 'MISSING_FILE',
+        message: 'A PDF file is required',
+        details: {},
+      });
+    }
+    if (file.size > MAX_PDF_BYTES || file.buffer.length > MAX_PDF_BYTES) {
+      throw new PayloadTooLargeException({
+        code: 'FILE_TOO_LARGE',
+        message: 'PDF must not exceed 20 MB',
+        details: { maxBytes: MAX_PDF_BYTES, size: file.size },
+      });
+    }
+    if (file.mimetype !== 'application/pdf') {
+      throw new BadRequestException({
+        code: 'INVALID_FILE_TYPE',
+        message: 'Only application/pdf uploads are allowed',
+        details: { mimeType: file.mimetype },
+      });
+    }
+    if (file.buffer.subarray(0, 5).toString('ascii') !== '%PDF-') {
+      throw new BadRequestException({
+        code: 'INVALID_PDF_SIGNATURE',
+        message: 'Uploaded file does not have a valid %PDF- signature',
+        details: {},
+      });
+    }
+
+    const storageKey = `submissions/${randomUUID()}.pdf`;
+    await this.storage.save(storageKey, file.buffer);
+    const checksum = createHash('sha256').update(file.buffer).digest('hex');
+
+    const stored = await this.prisma.storedFile.create({
+      data: {
+        storageKey,
+        originalName: file.originalname.slice(0, 255) || 'manuscript.pdf',
+        size: file.buffer.length,
+        mimeType: 'application/pdf',
+        checksum,
+        uploadedById,
+      },
+      select: {
+        id: true,
+        originalName: true,
+        size: true,
+        mimeType: true,
+        createdAt: true,
+      },
+    });
+
+    return stored;
+  }
+
+  async issueStoredFileUrl(
+    fileId: string,
+    disposition: 'inline' | 'attachment' = 'inline',
+  ) {
+    const file = await this.prisma.storedFile.findUnique({
+      where: { id: fileId },
+      select: { id: true, storageKey: true, originalName: true },
+    });
+    if (!file) {
+      throw new NotFoundException({
+        code: 'FILE_NOT_FOUND',
+        message: 'Stored file not found',
+        details: { fileId },
+      });
+    }
+    const exp = Date.now() + TOKEN_TTL_MS;
+    const token = this.signDownloadToken({
+      fileId: file.id,
+      storageKey: file.storageKey,
+      originalName: file.originalName,
+      disposition,
+      exp,
+    });
     return {
       url: `/api/v1/files/download?token=${encodeURIComponent(token)}`,
       expiresAt: new Date(exp).toISOString(),

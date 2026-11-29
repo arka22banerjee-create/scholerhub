@@ -28,6 +28,16 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       const status = exception.getStatus();
       const raw = exception.getResponse();
 
+      if (status === HttpStatus.PAYLOAD_TOO_LARGE) {
+        const record = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
+        response.status(status).json({
+          code: typeof record['code'] === 'string' ? record['code'] : 'FILE_TOO_LARGE',
+          message: typeof record['message'] === 'string' ? record['message'] : 'Uploaded file exceeds maximum allowed size',
+          details: typeof record['details'] === 'object' && record['details'] !== null ? record['details'] : {},
+        });
+        return;
+      }
+
       if (typeof raw === 'object' && raw !== null) {
         const record = raw as Record<string, unknown>;
         if (typeof record['code'] === 'string' && typeof record['message'] === 'string') {

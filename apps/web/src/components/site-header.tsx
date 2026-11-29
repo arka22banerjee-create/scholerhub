@@ -27,6 +27,11 @@ export function SiteHeader() {
             <Link href="/venues" className="hover:text-slate-950">
               Venues
             </Link>
+            {hasRole('AUTHOR') && (
+              <Link href="/dashboard/submissions" className="hover:text-slate-950">
+                Submissions
+              </Link>
+            )}
             {hasRole('ADMIN') && (
               <Link href="/admin" className="font-medium text-indigo-700 hover:text-indigo-900">
                 Admin

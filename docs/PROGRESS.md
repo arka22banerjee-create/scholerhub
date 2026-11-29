@@ -72,6 +72,19 @@
 - Added `README.md` with clean-clone setup steps and demo accounts
 - Added `playwright.config.ts` and `e2e/phase1.spec.ts` covering guest search/filter/PDF/citation (360px mobile + keyboard + `react-pdf` production build) and register/login/logout/admin-venue journeys
 
+## Phase 2
+
+### M1: Submissions (F8)
+- Status: **Done**
+- Implemented `SubmissionWorkflowService` encoding `SPEC.md` §6 transition table, transactional state updates, preconditions, conflict-of-interest checks, and `AuditLog` entries
+- Implemented `SubmissionsModule` (`GET/POST /submissions`, `GET/PATCH /submissions/:id`, `POST /submissions/:id/files` with `%PDF-` signature + MIME + 20 MB checks, `submit`/`resubmit`/`withdraw`, `GET /submissions/:id/versions/:n/pdf`)
+- Implemented `/dashboard/submissions` with 4-step draft-saving wizard, version PDF access, withdrawal, and `AuditLog` status timeline
+- Verified:
+  - `npm run lint`, `npm run typecheck`, `npm run build` (passed)
+  - `npm -w apps/api run test` (10/10, including all allowed/forbidden transitions in `submission-workflow.service.spec.ts`), `npm -w apps/web run test` (3/3)
+  - `npm -w apps/api run test:e2e` (18/18, including non-PDF/renamed/oversized rejection and cross-user isolation)
+
+
 
 
 
