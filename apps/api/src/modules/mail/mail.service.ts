@@ -7,11 +7,14 @@ export class MailService {
   private readonly logger = new Logger(MailService.name);
   private readonly transporter: Transporter;
   private readonly webUrl: string;
+  private readonly isLocalProdFallback: boolean;
 
   constructor(private readonly configService: ConfigService) {
     const host = this.configService.getOrThrow<string>('SMTP_HOST');
     const port = this.configService.getOrThrow<number>('SMTP_PORT');
+    const nodeEnv = this.configService.get<string>('NODE_ENV', 'development');
     this.webUrl = this.configService.getOrThrow<string>('WEB_URL').replace(/\/$/, '');
+    this.isLocalProdFallback = nodeEnv === 'production' && (host === 'localhost' || host === '127.0.0.1');
 
     this.transporter = nodemailer.createTransport({
       host,
@@ -20,9 +23,25 @@ export class MailService {
     });
   }
 
+  private async deliverMail(message: Parameters<Transporter['sendMail']>[0]): Promise<void> {
+    try {
+      await this.transporter.sendMail(message);
+    } catch (err) {
+      if (this.isLocalProdFallback) {
+        const recipient =
+          typeof message.to === 'string' ? message.to : JSON.stringify(message.to ?? '');
+        this.logger.warn(
+          `SMTP relay (${recipient}) skipped because no SMTP server is configured: ${err instanceof Error ? err.message : String(err)}`,
+        );
+        return;
+      }
+      throw err;
+    }
+  }
+
   async sendPasswordReset(email: string, name: string, rawToken: string): Promise<void> {
     const resetUrl = `${this.webUrl}/reset?token=${encodeURIComponent(rawToken)}`;
-    await this.transporter.sendMail({
+    await this.deliverMail({
       from: 'ScholarHub <no-reply@scholarhub.test>',
       to: email,
       subject: 'Reset your ScholarHub password',
@@ -45,7 +64,7 @@ export class MailService {
     text: string;
     html?: string;
   }): Promise<void> {
-    await this.transporter.sendMail({
+    await this.deliverMail({
       from: 'ScholarHub <no-reply@scholarhub.test>',
       to: params.to,
       subject: params.subject,
